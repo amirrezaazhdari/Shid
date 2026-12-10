@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - shid.html
+      - .github/workflows/apk.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Create Android project
+        run: |
+          mkdir app
+          cd app
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir www
+          cp ../shid.html www/index.html
+          npx cap init "پیام‌رسان شید" com.shid.messenger --web-dir www
+          npx cap add android
+
+      - name: Permissions and icon
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' app/android/app/src/main/AndroidManifest.xml
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import os
+          S = 512
+          def make(round_):
+              g = Image.new("RGB", (S, S))
+              px = g.load()
+              for y in range(S):
+                  for x in range(S):
+                      t = (x + y) / (2 * S - 2)
+                      px[x, y] = (int(70 + 52 * t), int(166 - 58 * t), int(250 - 5 * t))
+              m = Image.new("L", (S, S), 0)
+              d = ImageDraw.Draw(m)
+              if round_:
+                  d.ellipse([0, 0, S - 1, S - 1], fill=255)
+              else:
+                  d.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * .22), fill=255)
+              im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              im.paste(g, (0, 0), m)
+              d = ImageDraw.Draw(im)
+              d.ellipse([S * .24, S * .24, S * .76, S * .74], fill="white")
+              d.polygon([(S * .30, S * .62), (S * .26, S * .80), (S * .46, S * .70)], fill="white")
+              d.ellipse([S * .34, S * .34, S * .66, S * .64], fill=(100, 125, 247))
+              return im
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          res = "app/android/app/src/main/res"
+          for name, size in sizes.items():
+              folder = os.path.join(res, "mipmap-" + name)
+              os.makedirs(folder, exist_ok=True)
+              make(False).resize((size, size), Image.LANCZOS).save(os.path.join(folder, "ic_launcher.png"))
+              make(True).resize((size, size), Image.LANCZOS).save(os.path.join(folder, "ic_launcher_round.png"))
+          PY
+          rm -rf app/android/app/src/main/res/mipmap-anydpi-v26
+
+      - name: Build APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../shid.apk
+
+      - name: Publish APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Shid APK
+          files: shid.apk
