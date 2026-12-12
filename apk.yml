@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - shid.html
+      - shid-v6.1.html
       - .github/workflows/apk.yml
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
-          cp ../shid.html www/index.html
+          cp ../shid-v6.1.html www/index.html
           npx cap init "پیام‌رسان شید" com.shid.messenger --web-dir www
           npx cap add android
 
