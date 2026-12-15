@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - shid-v6.1.html
+      - index.html
       - .github/workflows/apk.yml
 
 permissions:
@@ -30,13 +30,13 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
-          cp ../shid-v6.1.html www/index.html
+          cp ../index.html www/index.html
           npx cap init "پیام‌رسان شید" com.shid.messenger --web-dir www
           npx cap add android
 
       - name: Permissions and icon
         run: |
-          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' app/android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.READ_CONTACTS" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <application#' app/android/app/src/main/AndroidManifest.xml
           pip install pillow
           python3 - <<'PY'
           from PIL import Image, ImageDraw
